@@ -66,10 +66,10 @@ python3 kubeconfig-generator.py \
         secret的名称。默认为`<service_account_name>-secret`。
 
   -a API_GROUPS, --api-groups API_GROUPS
-        role的api-groups权限字段。默认为`apps,batch`。
+        role的api-groups权限字段。默认为`,apps,batch`（`,`表示核心API组""已被包括）。
 
   -r RESOURCES, --resources RESOURCES
-        role的resources权限字段。默认为`pods,deployments,daemonsets,statefulsets,jobs,configmaps`。
+        role的resources权限字段。默认为`pods,deployments,daemonsets,statefulsets,jobs,configmaps,services,ingresses`。
 
   -v VERBS, --verbs VERBS
         role的verbs权限字段。默认为`create,list,get,update,patch`。

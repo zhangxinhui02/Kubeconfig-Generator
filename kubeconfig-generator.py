@@ -17,8 +17,8 @@ ROLE_NAME = f'{SA_NAME}-role'
 ROLE_BINDING_NAME = f'{SA_NAME}-rolebinding'
 SECRET_NAME = f'{SA_NAME}-secret'
 # 设置权限
-API_GROUPS = ["apps", "batch"]
-RESOURCES = ["pods", "deployments", "daemonsets", "statefulsets", "jobs", "configmaps"]
+API_GROUPS = ["", "apps", "batch"]
+RESOURCES = ["pods", "deployments", "daemonsets", "statefulsets", "jobs", "configmaps", "services", "ingresses"]
 VERBS = ["create", "list", "get", "update", "patch"]
 # 相关文件存储路径
 TARGET_DIR = 'generated-files'
@@ -134,10 +134,10 @@ def main():
                         help='Name of secret. Default: `<service_account_name>-secret`.')
     parser.add_argument('-a', '--api-groups', action='store',
                         help='Available api groups of role. '
-                             'Default: `apps,batch`.')
+                             'Default: `,apps,batch`(`,` means core api group "" included).')
     parser.add_argument('-r', '--resources', action='store',
                         help='Available resources of role. '
-                             'Default: `pods,deployments,daemonsets,statefulsets,jobs,configmaps`.')
+                             'Default: `pods,deployments,daemonsets,statefulsets,jobs,configmaps,services,ingresses`.')
     parser.add_argument('-v', '--verbs', action='store',
                         help='Available verbs of role. '
                              'Default: `create,list,get,update,patch`.')
