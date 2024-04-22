@@ -114,12 +114,10 @@ current-context: {SA_NAME}@{CLUSTER_NAME}
 
 
 def main():
-    # 创建 ArgumentParser 对象
     parser = argparse.ArgumentParser(description='A program to generate kubeconfig file. '
                                                  'You can also edit this program to set arguments directly. '
                                                  'A kubectl command on os is required.')
 
-    # 添加可选参数
     parser.add_argument('-c', '--cluster-name', required=True, action='store',
                         help='Cluster name in kubeconfig.')
     parser.add_argument('-s', '--cluster-server', required=True, action='store',
@@ -184,10 +182,11 @@ if __name__ == '__main__':
     if DISABLE_CLI_ARGS:
         arguments = [CLUSTER_NAME, CLUSTER_SERVER, NAMESPACE, SA_NAME,
                      ROLE_NAME, ROLE_BINDING_NAME, SECRET_NAME, TARGET_DIR]
-        if arguments == '':
-            raise ValueError(f'The following arguments are required: \n'
-                             f'\t[CLUSTER_NAME, CLUSTER_SERVER, NAMESPACE, SA_NAME, ROLE_NAME, ROLE_BINDING_NAME, '
-                             f'SECRET_NAME, TARGET_DIR]')
+        for argument in arguments:
+            if arguments == '':
+                raise ValueError(f'The following arguments are required: \n'
+                                 f'\t[CLUSTER_NAME, CLUSTER_SERVER, NAMESPACE, SA_NAME, ROLE_NAME, ROLE_BINDING_NAME, '
+                                 f'SECRET_NAME, TARGET_DIR]')
         run()
     else:
         main()
