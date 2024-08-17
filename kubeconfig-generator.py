@@ -17,7 +17,7 @@ ROLE_NAME = f'{SA_NAME}-role'
 ROLE_BINDING_NAME = f'{SA_NAME}-rolebinding'
 SECRET_NAME = f'{SA_NAME}-secret'
 # 设置权限
-API_GROUPS = ["", "apps", "batch"]
+API_GROUPS = ["", "apps", "batch", "networking.k8s.io"]
 RESOURCES = ["pods", "deployments", "daemonsets", "statefulsets", "jobs", "configmaps", "services", "ingresses"]
 VERBS = ["create", "list", "get", "update", "patch"]
 # 相关文件存储路径
