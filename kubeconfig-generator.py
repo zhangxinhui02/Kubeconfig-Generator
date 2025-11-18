@@ -21,7 +21,7 @@ SECRET_NAME = f'{SA_NAME}-secret'
 # 设置权限
 API_GROUPS = ["", "apps", "batch", "networking.k8s.io"]
 RESOURCES = ["pods", "deployments", "daemonsets", "statefulsets", "jobs", "configmaps", "services", "ingresses"]
-VERBS = ["create", "list", "get", "update", "patch"]
+VERBS = ["create", "list", "get", "update", "patch", "delete"]
 # 相关文件存储路径
 TARGET_DIR = 'generated-files'
 # ========================================
