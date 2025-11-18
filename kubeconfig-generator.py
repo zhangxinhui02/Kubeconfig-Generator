@@ -1,7 +1,8 @@
 #!/bin/python3
 import os
-import base64
 import yaml
+import time
+import base64
 import argparse
 
 # ==========以下参数可以自行编辑==========
@@ -114,6 +115,7 @@ metadata:
     if os.system(f'kubectl apply -f {yaml_path}') != 0:
         exit(1)
 
+    time.sleep(1)
     secret = os.popen(f'kubectl get secret {SECRET_NAME} -n {NAMESPACE} -o yaml', 'r')
     secret = yaml.safe_load(secret)
     ca_b64 = secret['data']['ca.crt']
