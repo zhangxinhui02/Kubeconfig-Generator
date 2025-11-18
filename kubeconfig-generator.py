@@ -13,6 +13,8 @@ CLUSTER_SERVER = ''
 # 定义命名空间和Service Account相关信息
 NAMESPACE = 'default'
 SA_NAME = ''
+# 权限范围：namespace 或 cluster
+SCOPE = 'namespace'
 ROLE_NAME = f'{SA_NAME}-role'
 ROLE_BINDING_NAME = f'{SA_NAME}-rolebinding'
 SECRET_NAME = f'{SA_NAME}-secret'
@@ -26,15 +28,33 @@ TARGET_DIR = 'generated-files'
 
 
 def run():
-    YAML = f"""
-apiVersion: v1
-kind: ServiceAccount
+    # 根据SCOPE决定使用Role还是ClusterRole
+    if SCOPE == 'cluster':
+        role_yaml = f"""
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
 metadata:
+  name: {ROLE_NAME}
+rules:
+- apiGroups: {str(API_GROUPS).replace("'", '"')}
+  resources: {str(RESOURCES).replace("'", '"')}
+  verbs: {str(VERBS).replace("'", '"')}"""
+
+        role_binding_yaml = f"""
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: {ROLE_BINDING_NAME}
+subjects:
+- kind: ServiceAccount
   name: {SA_NAME}
   namespace: {NAMESPACE}
-
----
-
+roleRef:
+  kind: ClusterRole
+  name: {ROLE_NAME}
+  apiGroup: rbac.authorization.k8s.io"""
+    else:  # namespace scope
+        role_yaml = f"""
 kind: Role
 apiVersion: rbac.authorization.k8s.io/v1
 metadata:
@@ -43,10 +63,9 @@ metadata:
 rules:
 - apiGroups: {str(API_GROUPS).replace("'", '"')}
   resources: {str(RESOURCES).replace("'", '"')}
-  verbs: {str(VERBS).replace("'", '"')}
+  verbs: {str(VERBS).replace("'", '"')}"""
 
----
-
+        role_binding_yaml = f"""
 kind: RoleBinding
 apiVersion: rbac.authorization.k8s.io/v1
 metadata:
@@ -59,8 +78,21 @@ subjects:
 roleRef:
   kind: Role
   name: {ROLE_NAME}
-  apiGroup: rbac.authorization.k8s.io
-  
+  apiGroup: rbac.authorization.k8s.io"""
+
+    YAML = f"""
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {SA_NAME}
+  namespace: {NAMESPACE}
+
+---
+{role_yaml}
+
+---
+{role_binding_yaml}
+
 ---
 
 apiVersion: v1
@@ -87,7 +119,29 @@ metadata:
     ca_b64 = secret['data']['ca.crt']
     token = base64.decodebytes(secret['data']['token'].encode()).decode()
 
-    KUBECONFIG = f"""
+    # 根据SCOPE决定是否在context中包含namespace
+    if SCOPE == 'cluster':
+        KUBECONFIG = f"""
+apiVersion: v1
+kind: Config
+clusters:
+- cluster:
+    certificate-authority-data: {ca_b64}
+    server: {CLUSTER_SERVER}
+  name: {CLUSTER_NAME}
+users:
+- name: {SA_NAME}
+  user:
+    token: {token}
+contexts:
+- context:
+    cluster: {CLUSTER_NAME}
+    user: {SA_NAME}
+  name: {SA_NAME}@{CLUSTER_NAME}
+current-context: {SA_NAME}@{CLUSTER_NAME}
+"""
+    else:  # namespace scope
+        KUBECONFIG = f"""
 apiVersion: v1
 kind: Config
 clusters:
@@ -126,6 +180,8 @@ def main():
                         help='Namespace.')
     parser.add_argument('-N', '--sa-name', required=True, action='store',
                         help='Name of service account.')
+    parser.add_argument('--scope', choices=['namespace', 'cluster'], default='namespace', action='store',
+                        help='Scope of permissions: namespace or cluster. Default: namespace.')
     parser.add_argument('--role-name', action='store',
                         help='Name of role. Default: `<service_account_name>-role`.')
     parser.add_argument('--role-binding-name', action='store',
@@ -145,7 +201,7 @@ def main():
                         help='Target directory to output. Default: `./generated-files`.')
     args = parser.parse_args()
 
-    global CLUSTER_NAME, CLUSTER_SERVER, NAMESPACE, SA_NAME, ROLE_NAME, ROLE_BINDING_NAME, \
+    global CLUSTER_NAME, CLUSTER_SERVER, NAMESPACE, SA_NAME, SCOPE, ROLE_NAME, ROLE_BINDING_NAME, \
         SECRET_NAME, API_GROUPS, RESOURCES, VERBS, TARGET_DIR
     if args.cluster_name:
         CLUSTER_NAME = args.cluster_name
@@ -155,6 +211,8 @@ def main():
         NAMESPACE = args.namespace
     if args.sa_name:
         SA_NAME = args.sa_name
+    if args.scope:
+        SCOPE = args.scope
     if args.role_name:
         ROLE_NAME = args.role_name
     else:
@@ -183,7 +241,7 @@ if __name__ == '__main__':
         arguments = [CLUSTER_NAME, CLUSTER_SERVER, NAMESPACE, SA_NAME,
                      ROLE_NAME, ROLE_BINDING_NAME, SECRET_NAME, TARGET_DIR]
         for argument in arguments:
-            if arguments == '':
+            if argument == '':
                 raise ValueError(f'The following arguments are required: \n'
                                  f'\t[CLUSTER_NAME, CLUSTER_SERVER, NAMESPACE, SA_NAME, ROLE_NAME, ROLE_BINDING_NAME, '
                                  f'SECRET_NAME, TARGET_DIR]')

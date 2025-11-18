@@ -10,8 +10,8 @@
 
 具体生成的k8s资源有：
 - `serviceaccounts`: 认证使用的sa。
-- `role`: 权限控制的role。
-- `rolebinding`: 绑定sa和role。
+- `role` 或 `clusterrole`: 权限控制的角色（根据权限范围决定）。
+- `rolebinding` 或 `clusterrolebinding`: 绑定sa和role/clusterrole（根据权限范围决定）。
 - `secrets`: sa对应的认证token。
 
 注意：此程序运行需要操作系统上有可用的`kubectl`命令。
@@ -24,12 +24,13 @@
 
 使用方法：
 ```sh
-python3 kubeconfig-generator.py \ 
+python3 kubeconfig-generator.py \
     [-h] \
     -c CLUSTER_NAME \
     -s CLUSTER_SERVER \
     [-n NAMESPACE] \
     -N SA_NAME \
+    [--scope SCOPE] \
     [--role-name ROLE_NAME] \
     [--role-binding-name ROLE_BINDING_NAME] \
     [--secret-name SECRET_NAME] \
@@ -55,6 +56,13 @@ python3 kubeconfig-generator.py \
 
   -N SA_NAME, --sa-name SA_NAME
         必填。sa的名称。
+
+  --scope SCOPE
+        权限范围：namespace 或 cluster。默认为 namespace。
+        当设置为 cluster 时，将创建 ClusterRole 和 ClusterRoleBinding，
+        生成的 kubeconfig 不限制命名空间访问。
+        当设置为 namespace 时，将创建 Role 和 RoleBinding，
+        生成的 kubeconfig 限制在指定命名空间内访问。
 
   --role-name ROLE_NAME
         role的名称。默认为`<service_account_name>-role`。默认为`<service_account_name>-role`。
@@ -85,5 +93,9 @@ python3 kubeconfig-generator.py \
 编辑程序开头的`DISABLE_CLI_ARGS`为`True`，之后修改下方的参数即可。
 
 *大部分参数有初始值，需要保证所有参数不为空。*
+
+在脚本模式下，可以通过修改 `SCOPE` 参数来指定权限范围：
+- `SCOPE = 'namespace'`：生成命名空间级别的 kubeconfig（默认）
+- `SCOPE = 'cluster'`：生成集群级别的 kubeconfig
 
 编辑完成之后直接运行脚本即可。
